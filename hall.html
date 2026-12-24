@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#000000">
+<title>KEEP IT LIT</title>
+<style>
+  @font-face{font-family:VT;src:url(fonts/VT323.ttf)}
+  html,body{margin:0;height:100%;background:#000;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
+  body{position:fixed;inset:0;font-family:VT,monospace;color:#d9d6c8}
+  canvas{display:block;position:fixed;inset:0}
+  #hud{position:fixed;inset:0;display:none;pointer-events:none}
+  #clock{position:absolute;inset:auto;left:max(14px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));width:clamp(92px,13vmin,132px);filter:drop-shadow(0 6px 10px rgba(0,0,0,.8))}
+  #bat{position:absolute;inset:auto;right:max(18px,env(safe-area-inset-right));top:max(22px,env(safe-area-inset-top));width:clamp(96px,14vmin,140px);filter:drop-shadow(0 6px 10px rgba(0,0,0,.8))}
+  #ui{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;background:rgba(0,0,0,.55);font-size:22px;line-height:1.35;padding:20px}
+  #ui h1{font-weight:400;font-size:clamp(44px,9vw,84px);margin:0 0 8px;line-height:1}
+  #ui p{margin:0 0 24px;max-width:460px;opacity:.85}
+  button,a{font:inherit;color:inherit}
+  button{background:#d9d6c8;color:#0a0a0a;border:0;padding:10px 28px;cursor:pointer}
+  a{display:block;margin-top:18px;opacity:.7}
+</style>
+<script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
+<script src="autoupdate.js" defer></script>
+</head>
+<body>
+<div id="hud"><canvas id="clock" width="320" height="372" role="img" aria-label="Alarm clock"></canvas><canvas id="bat" width="340" height="150" role="img" aria-label="Battery"></canvas></div>
+<div id="ui"><div><p>Loading</p></div></div>
+<script src="audio.js"></script>
+<script type="module" src="js/hall.js"></script>
+</body>
+</html>

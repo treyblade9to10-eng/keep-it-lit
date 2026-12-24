@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#000000">
+<title>KEEP IT LIT</title>
+<style>
+  @font-face{font-family:VT;src:url(fonts/VT323.ttf)}
+  @font-face{font-family:Marker;src:url(fonts/Marker.ttf)}
+  html,body{margin:0;height:100%;background:#000;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
+  body{position:fixed;inset:0}
+  canvas{display:block;position:fixed;inset:0}
+  #sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  #load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font:24px VT,monospace;color:#8d8b80}
+</style>
+<script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
+<script src="autoupdate.js" defer></script>
+</head>
+<body>
+<div id="load">Rewinding</div>
+<div id="sr"><h1>KEEP IT LIT</h1><button data-v="0">Play Volume 1, The Quiet One</button><button data-v="1">Volume 2, unreleased, coming soon</button><button data-v="2">Volume 3, unreleased, coming soon</button><p aria-live="polite" id="live"></p></div>
+<script src="audio.js"></script>
+<script type="module" src="js/home.js"></script>
+</body>
+</html>

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#000000">
+<title>KEEP IT LIT</title>
+<style>
+  html,body{margin:0;height:100%;background:#000;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
+  body{position:fixed;inset:0;font-family:"Courier New",Courier,monospace;color:#d8cfa8;cursor:crosshair}
+  canvas{display:block}
+  #ui{position:fixed;inset:0;display:flex;align-items:flex-end;justify-content:center;padding-bottom:7vh;pointer-events:none}
+  .card{pointer-events:auto;text-align:center;max-width:520px;padding:0 20px}
+  .k{letter-spacing:.5em;font-size:12px;opacity:.6;margin-bottom:8px}
+  h1{font-weight:400;letter-spacing:.35em;margin:0 0 10px;font-size:clamp(30px,7vw,56px);text-shadow:0 0 18px rgba(255,60,40,.35)}
+  p{opacity:.7;font-size:14px;line-height:1.6;margin:0 0 22px}
+  button{font:inherit;letter-spacing:.4em;text-transform:uppercase;background:none;color:#d8cfa8;border:1px solid rgba(216,207,168,.5);padding:14px 30px 14px 36px;cursor:pointer}
+  button:hover{background:rgba(216,207,168,.1)}
+  #hud{position:fixed;top:0;left:0;right:0;display:none;justify-content:space-between;align-items:center;padding:max(14px,env(safe-area-inset-top)) 18px 0;pointer-events:none;font-size:14px;letter-spacing:.3em}
+  #bat{width:90px;height:10px;border:1px solid rgba(216,207,168,.6);padding:2px}
+  #batf{height:100%;background:#d8cfa8;width:100%}
+</style>
+<script src="autoupdate.js" defer></script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud"><span id="clock">12:00 AM</span><div id="bat"><div id="batf"></div></div></div>
+<div id="ui"><div class="card">
+  <div class="k">THE QUIET ONE</div>
+  <h1>KEEP IT LIT</h1>
+  <p>It only moves when the light is off it.<br>Staring drains your battery. Survive until 6 AM.<br>Sound on. Headphones if you're brave.</p>
+  <button data-go>Begin</button>
+</div></div>
+<script src="audio.js"></script>
+<script src="monster.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
