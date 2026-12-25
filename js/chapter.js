@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { buildHouse, roomAt, ROOMS, DOORS } from './house.js';
 import { createScare } from './scare.js';
 import { buildOutside, flames } from './fire.js';
+import { createItems } from './items.js';
 import { drawClock, drawBattery, drawKeys, bars } from './hud.js';
 import { texturesReady, PHONE } from './world.js';
 export const NOTES = [
@@ -28,10 +29,10 @@ export async function createChapter(ctx) {
   const say = (txt, sec = 4) => { C.msg = txt; C.msgT = sec; const e = $('cap'); e.textContent = txt; e.style.opacity = txt ? 1 : 0; };
   const bars_ = on => document.body.classList.toggle('cine', on), lids = o => { $('lid').style.setProperty('--o', o); $('lid').style.display = o >= 1 ? 'none' : 'block'; }, black = a => { $('black').style.opacity = a; $('black').style.display = a > 0 ? 'block' : 'none'; };
   // key 1 is always beside the bed. the rest: one per room, shuffled inside the room.
-  function deal() { for (const s of home.spots) { s.done = false; s.key = false; s.cell = false; } const by = {}; for (const s of home.spots) (by[s.room] = by[s.room] || []).push(s); for (const k in by) { const l = by[k]; (k === 'bed' ? l[0] : l[Math.random() * l.length | 0]).key = true; } for (const s of home.spots) if (!s.key) s.cell = Math.random() < 0.6; }
+  function deal() { for (const s of home.spots) { s.done = false; s.key = false; s.cell = false; } const by = {}; for (const s of home.spots) (by[s.room] = by[s.room] || []).push(s); for (const k in by) { const l = by[k]; (k === 'bed' ? l[0] : l[Math.random() * l.length | 0]).key = true; } const loot = ['stun', 'flare', 'flare', 'toy', 'toy', 'cell', 'cell', 'cell'].sort(() => Math.random() - 0.5); for (const s of home.spots) { s.loot = null; if (!s.key) s.loot = s.room === 'bed' ? 'stun' : loot.pop() || null; } }
   function goal() { return C.keys < 7 ? (C.keys ? `Find the keys. ${7 - C.keys} left.` : 'Find a way out.') : !C.gas ? 'Get the gas can from the kitchen.' : C.poured < 3 ? `Pour gas in ${POUR.find((p, i) => !wet[i].visible).name}.` : 'Unlock the front door.'; }
   const showGoal = () => { $('goal').textContent = goal(); };
-  function begin() { Object.assign(C, { mode: 'wake', t: 0, step: 0, keys: 0, gas: false, poured: 0, night: 0, tv: 0 }); deal(); wet.forEach(w => w.visible = false); home.locks.forEach(l => l.visible = true); home.gas.visible = true; Object.assign(S, { mode: 'cine', bat: 100, off: 0, dead: false, lt: 0, lit: false }); Object.assign(M, { state: 'off', gone: 7 }); $('hud').style.display = 'none'; bars_(true); lids(0); black(0); Q.root.visible = false; home.glass.visible = false; drawKeys(0); }
+  function begin() { Object.assign(C, { mode: 'wake', t: 0, step: 0, keys: 0, gas: false, poured: 0, night: 0, tv: 0 }); deal(); I.reset(); wet.forEach(w => w.visible = false); home.locks.forEach(l => l.visible = true); home.gas.visible = true; Object.assign(S, { mode: 'cine', bat: 100, off: 0, dead: false, lt: 0, lit: false }); Object.assign(M, { state: 'off', gone: 7 }); $('hud').style.display = 'none'; bars_(true); lids(0); black(0); Q.root.visible = false; home.glass.visible = false; drawKeys(0); }
   function play() { S.mode = 'play'; C.mode = 'play'; bars_(false); lids(1); black(0); $('hud').style.display = 'block'; document.body.classList.add('house'); showGoal(); say(''); }
   const rand = a => a[Math.random() * a.length | 0], mid = k => { const q = ROOMS[k]; return [(q[0] + q[2]) / 2, (q[1] + q[3]) / 2]; };
   function vanish(sec) { M.state = 'off'; M.gone = sec; M.path = null; M.lt = 0; Q.root.visible = false; }
@@ -41,22 +42,24 @@ export async function createChapter(ctx) {
   function lit() { if (S.off > 0 || C.hidden || M.state === 'off') return false; const dx = M.x - S.x, dz = M.z - S.z, d = Math.hypot(dx, dz); if (d > 11 || !home.see(S.x, S.z, M.x, M.z)) return false; for (const y of [0.5, 1.2, 2.1]) { v.set(dx, (M.k > 0.5 ? y * 0.45 : y) - 1.6, dz).normalize(); if (v.dot(fwd) > Math.cos(0.38)) return true; } return false; }
   function monster(dt) {
     if (M.state === 'off') { S.lit = false; if (C.keys > 0) { M.gone -= dt; if (M.gone <= 0) appear(); } return 99; }
-    const d = Math.hypot(M.x - S.x, M.z - S.z), los = !C.hidden && home.see(S.x, S.z, M.x, M.z); S.lit = lit();
-    if (S.lit) { M.lt += dt; Q.jaw.value = Math.min(1.2, 0.4 + M.lt * 0.3); if (M.lt > 2.8) { S.off = Math.max(S.off, 0.45); SFX.flick(); SFX.at(pan(), () => { SFX.scuttle(0.5); SFX.scrape(0.2); }); vanish(9 - C.keys * 0.6 + Math.random() * 5); say('It let go.', 1.6); return 99; } M.path = null; M.pt = 0; }
+    const d = Math.hypot(M.x - S.x, M.z - S.z), los = !C.hidden && home.see(S.x, S.z, M.x, M.z); const held = I.held(); S.lit = !held && lit(); Q.wild = I.stun > 0 ? 1 : 0;
+    if (held) { M.path = null; M.pt = 0; Q.jaw.value += (0.9 - Q.jaw.value) * dt * 4; }
+    else if (S.lit) { M.lt += dt; Q.jaw.value = Math.min(1.2, 0.4 + M.lt * 0.3); if (M.lt > 2.8) { S.off = Math.max(S.off, 0.45); SFX.flick(); SFX.at(pan(), () => { SFX.scuttle(0.5); SFX.scrape(0.2); }); vanish(9 - C.keys * 0.6 + Math.random() * 5); say('It let go.', 1.6); return 99; } M.path = null; M.pt = 0; }
     else { M.lt = Math.max(0, M.lt - dt * 0.6); Q.jaw.value += (0.35 - Q.jaw.value) * dt * 3;
-      if (los && d < 7.5 || (!C.hidden && d < 2.2)) { if (M.state !== 'hunt') { M.state = 'hunt'; SFX.at(pan(), () => SFX.crack(0.5)); SFX.boom(0.35); } M.lost = 0; } else if (M.state === 'hunt') { M.lost += dt; if (M.lost > 5 || C.hidden && M.lost > 1.5) { M.state = 'roam'; M.path = null; M.wait = 0; } }
-      M.pt -= dt; if (M.state === 'hunt') { if (M.pt <= 0) { M.pt = 0.3; if (!C.hidden) go(S.x, S.z); } } else if (!M.path || !M.path.length) { M.wait -= dt; if (M.wait <= 0) { const h = C.hidden; M.sweeps = (M.sweeps || 0) + 1; if (M.sweeps % 3 === 0) go(h ? h.nx : S.x, h ? h.nz : S.z); else go(...mid(rand(Object.keys(ROOMS)))); M.wait = 0.8 + Math.random() * 1.6; } }
-      const fast = M.state === 'hunt' || S.dead, sp = (fast ? 1.45 + C.keys * 0.075 : 0.95 + C.keys * 0.04) * (S.dead ? 1.25 : 1);
+      const lure = I.toy && !(los && d < 1.7); if (lure) { if (M.state !== 'lure') { M.state = 'lure'; M.path = null; } if (!M.path) go(I.toy.x, I.toy.z); if (Math.hypot(M.x - I.toy.x, M.z - I.toy.z) < 0.5) M.path = []; } else if (los && d < 7.5 || (!C.hidden && d < 2.2)) { if (M.state !== 'hunt') { M.state = 'hunt'; SFX.at(pan(), () => SFX.crack(0.5)); SFX.boom(0.35); } M.lost = 0; } else if (M.state === 'lure') { M.state = 'roam'; M.path = null; M.wait = 1.5; } else if (M.state === 'hunt') { M.lost += dt; if (M.lost > 5 || C.hidden && M.lost > 1.5) { M.state = 'roam'; M.path = null; M.wait = 0; } }
+      M.pt -= dt; if (M.state === 'hunt') { if (M.pt <= 0) { M.pt = 0.3; if (!C.hidden) go(S.x, S.z); } } else if (M.state !== 'lure' && (!M.path || !M.path.length)) { M.wait -= dt; if (M.wait <= 0) { const h = C.hidden; M.sweeps = (M.sweeps || 0) + 1; if (M.sweeps % 3 === 0) go(h ? h.nx : S.x, h ? h.nz : S.z); else go(...mid(rand(Object.keys(ROOMS)))); M.wait = 0.8 + Math.random() * 1.6; } }
+      const fast = M.state === 'hunt' || M.state === 'lure' || S.dead, sp = (fast ? 1.45 + C.keys * 0.075 : 0.95 + C.keys * 0.04) * (S.dead ? 1.25 : 1);
       M.rest -= dt; if (M.rest <= 0 && M.path && M.path.length) { if (M.burst <= 0) { M.burst = fast ? 0.7 : 0.55; const vol = Math.max(0, 0.42 - d * 0.035); if (vol > 0) SFX.at(pan(), () => fast ? SFX.scuttle(vol) : SFX.step(vol * 1.3)); }
         let q = sp * dt / 0.82; M.gait += q; while (q > 0 && M.path.length) { let i = Math.min(4, M.path.length - 1); while (i > 0 && !home.see(M.x, M.z, M.path[i][0], M.path[i][1], true)) i--; const [tx, tz] = M.path[i], l = Math.hypot(tx - M.x, tz - M.z); if (l <= q) { M.x = tx; M.z = tz; M.path.splice(0, i + 1); q -= l; } else { M.x += (tx - M.x) / l * q; M.z += (tz - M.z) / l * q; M.yawT = Math.atan2(tx - M.x, tz - M.z); q = 0; const near = M.path.findIndex(p => Math.hypot(p[0] - M.x, p[1] - M.z) < 0.18); if (near >= 0) M.path.splice(0, near + 1); } }
         M.burst -= dt; if (M.burst <= 0) M.rest = fast ? 0.15 : 0.2 + Math.random() * 0.15; } }
-    let nd = 9; for (const q of DOORS) nd = Math.min(nd, Math.hypot(q[0] - M.x, q[1] - M.z)); const kt = M.state === 'hunt' && d > 1.6 ? 1 : nd < 0.95 ? 0.5 : 0; if (!S.lit) M.k += (kt - M.k) * Math.min(1, dt * 5);
-    if (!S.lit && M.yawT !== undefined) { let a = M.yawT - M.yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); M.yaw += a * Math.min(1, dt * 9); }
+    let nd = 9; for (const q of DOORS) nd = Math.min(nd, Math.hypot(q[0] - M.x, q[1] - M.z)); const kt = M.state === 'hunt' && d > 1.6 ? 1 : nd < 0.95 ? 0.5 : 0; if (!S.lit && !held) M.k += (kt - M.k) * Math.min(1, dt * 5);
+    if (!S.lit && !held && M.yawT !== undefined) { let a = M.yawT - M.yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); M.yaw += a * Math.min(1, dt * 9); }
     Q.root.position.set(M.x, 0, M.z); Q.root.rotation.set(0, M.yaw, 0); Q.root.scale.setScalar(0.97); Q.k = M.k; Q.gait = M.gait; Q.hunch = 0.3; Q.back = 0; Q.stare = los && d < 9 ? 1 : 0; Q.root.updateMatrixWorld(true);
-    if (!S.lit && !C.hidden && d < 0.85 && los) caught(); return d;
+    if (!S.lit && !held && !C.hidden && d < 0.85 && los) caught(); return d;
   }
-  function caught() { C.caught++; S.mode = 'scare'; C.mode = 'scare'; $('hud').style.display = 'none'; $('note').style.display = 'none'; act(null); say(''); $('slats').style.display = 'none'; C.hidden = null; Q.root.scale.setScalar(1); scare.start(false, Math.atan2(S.x - M.x, S.z - M.z)); }
+  function caught() { I.clear(); C.caught++; S.mode = 'scare'; C.mode = 'scare'; $('hud').style.display = 'none'; $('note').style.display = 'none'; act(null); say(''); $('slats').style.display = 'none'; C.hidden = null; Q.root.scale.setScalar(1); scare.start(false, Math.atan2(S.x - M.x, S.z - M.z)); }
   function respawn() { Object.assign(S, { x: 1.7, z: 2.6, yaw: Math.PI, pitch: 0, ay: Math.PI, ap: 0, bat: 100, off: 0, dead: false, lt: 0 }); vanish(12); play(); say(C.caught === 1 ? 'You keep waking up here.' : 'Again.', 3.5); C.fade = 1; }
+  const I = createItems({ scene, cam, home, S, M, C, SFX, $, say, lamp, pan, Q, touch: PHONE });
   // ---- things you can do ----
   function act(a) { const b = $('act'); if (!a) { if (C.act) { C.act = null; b.style.display = 'none'; C.prog = 0; } return; } if (C.act && C.act.id === a.id) { C.act = a; } else { C.act = a; C.prog = 0; C.busy = false; b.style.display = 'block'; } const t = (PHONE ? '' : 'E   ') + a.label; if (b.textContent !== t) b.textContent = t; b.style.setProperty('--p', C.busy ? C.prog : 0); }
   function scan() {
@@ -70,14 +73,14 @@ export async function createChapter(ctx) {
     return best;
   }
   function use() { if (C.note) { closeNote(); return; } if (S.mode !== 'play' || !C.act || C.busy) return; C.busy = true; C.prog = 0; if (C.act.start) C.act.start(); if (!C.act.time) { const a = C.act; C.busy = false; a.run(); } }
-  function search(s) { s.done = true; act(null); if (s.key) { C.keys++; SFX.key(); drawKeys(C.keys); openNote(C.keys - 1); showGoal(); if (C.keys === 1) M.gone = 5; if (C.keys === 4) C.tv = 1; } else if (s.cell) { S.bat = 100; SFX.flick(); say('Fresh batteries.', 2); } else say(rand(['Nothing.', 'Empty.', 'Just dust.']), 1.6); }
+  function search(s) { s.done = true; act(null); if (s.key) { C.keys++; SFX.key(); drawKeys(C.keys); openNote(C.keys - 1); showGoal(); if (C.keys === 1) M.gone = 5; if (C.keys === 4) C.tv = 1; } else if (s.loot === 'cell') { S.bat = 100; SFX.flick(); say('Fresh batteries.', 2); } else if (s.loot) I.add(s.loot); else say(rand(['Nothing.', 'Empty.', 'Just dust.']), 1.6); }
   function openNote(i) { C.note = true; C.noteT = 0; const [who, txt] = NOTES[i], n = $('note'); n.querySelector('.kn').textContent = `Key ${i + 1} of 7`; n.querySelector('.tx').textContent = txt; n.querySelector('.by').textContent = who; n.style.display = 'flex'; for (const k in K) K[k] = 0; if (PHONE === false) unlock(); }
   function closeNote() { if (C.noteT < 0.5) return; C.note = false; $('note').style.display = 'none'; if (!PHONE) ctx.lock(); if (C.keys === 1) say('Something moved in the hall.', 3); if (C.keys === 4) say('The TV just turned on.', 3.5); if (C.keys === 7) say('The gas can. By the stove.', 3.5); }
   function hide(h) { const d = Math.hypot(M.x - S.x, M.z - S.z); act(null); if (M.state === 'hunt' && d < 3.4 && home.see(S.x, S.z, M.x, M.z)) { caught(); return; } C.hidden = h; S.yaw = S.ay = h.yaw + Math.PI; S.yaw = Math.atan2(-(h.nx - h.x), -(h.nz - h.z)); S.ay = S.yaw; S.pitch = 0; $('slats').style.display = 'block'; if (M.state === 'hunt') { go(h.nx, h.nz); M.lost = 0; } }
   function leave() { const h = C.hidden; C.hidden = null; S.x = h.nx; S.z = h.nz; $('slats').style.display = 'none'; SFX.creak(0.14); act(null); }
-  addEventListener('keydown', e => { if (e.repeat) return; if (e.code === 'KeyE' || C.note && (e.code === 'Space' || e.code === 'Enter')) use(); if (C.mode === 'end' && C.skip && (e.code === 'Escape')) C.skip(); });
+  addEventListener('keydown', e => { if (e.repeat) return; const n = ['Digit1', 'Digit2', 'Digit3'].indexOf(e.code); if (n >= 0) I.use(['stun', 'flare', 'toy'][n]); if (e.code === 'KeyE' || C.note && (e.code === 'Space' || e.code === 'Enter')) use(); if (C.mode === 'end' && C.skip && (e.code === 'Escape')) C.skip(); });
   $('act').addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); use(); }); $('note').addEventListener('pointerdown', () => C.note && closeNote()); r.domElement.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && S.mode === 'play' && document.pointerLockElement) use(); });
-  function finale() { act(null); S.mode = 'cine'; C.mode = 'end'; C.t = 0; C.step = 0; $('hud').style.display = 'none'; bars_(true); say(''); vanish(999); if (!out) out = buildOutside(); }
+  function finale() { I.clear(); act(null); S.mode = 'cine'; C.mode = 'end'; C.t = 0; C.step = 0; $('hud').style.display = 'none'; bars_(true); say(''); vanish(999); if (!out) out = buildOutside(); }
 
   // ---- waking up ----
   function wake(dt) {
@@ -122,11 +125,11 @@ export async function createChapter(ctx) {
       S.beat -= dt; if (S.beat <= 0) { const c = Math.max(0, Math.min(1, (8 - d) / 7)); S.beat = 1.2 - c * 0.8; if (c > 0) SFX.beat(0.15 + c * 0.65); }
       drawClock(Math.min(5.9, C.keys * 0.72 + C.night / 240)); drawBattery(S.bat, S.t, S.dead); tl = C.hidden ? 0 : S.off > 0 ? (Math.random() < 0.12 ? 0.2 : 0) : 0.6 + 0.4 * Math.min(1, S.bat / 40);
       const k = 1 - Math.exp(-dt * 13); let da = S.yaw - S.ay; S.ay += da * k; S.ap += (S.pitch - S.ap) * k; if (C.hidden) cam.position.set(C.hidden.x, 1.5, C.hidden.z); else cam.position.set(S.x, 1.6 + Math.sin(S.bob * 2) * 0.02, S.z); cam.rotation.set(S.pitch, S.yaw, Math.sin(S.bob) * 0.005, 'YXZ');
-      home.rocker.rotation.x = Math.sin(S.t * 1.9) * 0.09; home.glass.visible = C.tv > 0; home.glass.material.uniforms.t.value = S.t; home.glass.material.uniforms.on.value = 1; tvl.intensity = C.tv ? 1.6 * (0.8 + 0.3 * Math.sin(S.t * 17) * Math.sin(S.t * 7)) : 0; if (C.mode === 'play') lamp.intensity = 0;
+      home.rocker.rotation.x = Math.sin(S.t * 1.9) * 0.09; home.glass.visible = C.tv > 0; home.glass.material.uniforms.t.value = S.t; home.glass.material.uniforms.on.value = 1; tvl.intensity = C.tv ? 1.6 * (0.8 + 0.3 * Math.sin(S.t * 17) * Math.sin(S.t * 7)) : 0; if (S.mode === 'play') I.update(dt);
     }
     cam.updateMatrixWorld(); if (C.mode !== 'play') fwd.set(0, 0, -1).applyQuaternion(cam.quaternion); if (Q.root.visible) { Q.root.updateMatrixWorld(true); Q.update(C.note || (S.lit && C.mode === 'play') ? dt * 0.35 : dt, cam); }
     const dist = Q.root.visible ? Math.hypot(cam.position.x - Q.root.position.x, cam.position.z - Q.root.position.z) : 9, near = Math.min(1, 0.10 + dist / 11); torch.intensity = 30 * tl * (Q.root.visible && S.lit ? near : 0.75); v.set(0.16, -0.2, 0).applyMatrix4(cam.matrixWorld); torch.position.copy(v); torch.target.position.copy(cam.position).addScaledVector(fwd, 6); torch.target.updateMatrixWorld(); bounce.position.copy(cam.position).addScaledVector(fwd, 1.6); bounce.position.y = 0.9; bounce.intensity = 1.5 * tl; if (C.hidden && C.mode === 'play') { bounce.position.copy(cam.position).addScaledVector(fwd, 1.5); bounce.position.y = 2.1; bounce.intensity = 1.1; } motes.position.set(cam.position.x, 0, cam.position.z + 3); motes.material.opacity = C.view === 'out' ? 0 : 0.22 * tl;
     if (S.lit && Q.root.visible && C.mode === 'play') { v.set(0.10, 0.02, 0.55); Q.neck.localToWorld(v); face.position.copy(v); face.intensity = 0.32 * tl * Math.min(1, 0.12 + dist / 14); } else face.intensity = C.mode === 'wake' ? C.pass || 0 : 0;
   }
-  return { begin, step, use, C, M, home, S, finale, get out() { return out; }, get view() { return C.view === 'out' ? out.scene : scene; } };
+  return { begin, step, use, I, C, M, home, S, finale, get out() { return out; }, get view() { return C.view === 'out' ? out.scene : scene; } };
 }

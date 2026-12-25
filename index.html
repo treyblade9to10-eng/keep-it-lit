@@ -16,11 +16,17 @@
   #load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font:24px VT,monospace;color:#8d8b80}
 </style>
 <script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Keep It Lit">
 <script src="autoupdate.js" defer></script>
 </head>
 <body>
 <div id="load">Rewinding</div>
 <div id="sr"><h1>KEEP IT LIT</h1><button data-v="0">Play Volume 1, The Quiet One</button><button data-v="1">Volume 2, unreleased, coming soon</button><button data-v="2">Volume 3, unreleased, coming soon</button><p aria-live="polite" id="live"></p></div>
+<script src="js/getapp.js" defer></script>
 <script src="audio.js"></script>
 <script type="module" src="js/home.js"></script>
 </body>
