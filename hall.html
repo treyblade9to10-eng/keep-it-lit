@@ -33,7 +33,13 @@
   .cine #cap{bottom:max(4.2vh,20px)}
   body::before,body::after{content:"";position:fixed;left:0;right:0;height:0;background:#000;transition:height .7s;z-index:5;pointer-events:none}
   body::before{top:0} body::after{bottom:0} .cine::before,.cine::after{height:12vh}
-  #act{position:fixed;left:50%;bottom:max(7vh,44px);transform:translateX(-50%);display:none;z-index:4;min-height:48px;padding:11px 26px;font-size:clamp(20px,3vmin,26px);color:#efe9d8;background:linear-gradient(90deg,rgba(200,150,60,.75) calc(var(--p,0)*100%),rgba(10,9,8,.72) 0);white-space:pre}
+  #act{position:fixed;left:50%;bottom:max(9vh,52px);transform:translateX(-50%);display:none;z-index:4;padding:8px 14px;background:none;color:#f1ead8;font-size:clamp(22px,3.3vmin,30px);white-space:nowrap;text-shadow:0 0 4px #000,0 1px 8px #000,0 0 18px #000;touch-action:none}
+  #act .ic{position:relative;display:inline-flex;align-items:center;justify-content:center;width:52px;height:52px;margin-right:12px;vertical-align:middle;filter:drop-shadow(0 1px 5px #000)}
+  #act .ic::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(#e0a63c calc(var(--p,0)*360deg),rgba(241,234,216,.0) 0);-webkit-mask:radial-gradient(closest-side,transparent 84%,#000 86%);mask:radial-gradient(closest-side,transparent 84%,#000 86%)}
+  #act .ic b{display:flex;align-items:center;justify-content:center;width:32px;height:32px;border:2px solid #f1ead8;border-bottom-width:5px;border-radius:7px;font:27px/1 VT,monospace;background:rgba(0,0,0,.45)}
+  #act svg{width:36px;height:40px;fill:rgba(0,0,0,.45);stroke:#f1ead8;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;animation:tap 1.5s infinite;transform-origin:50% 80%} @keyframes tap{0%,60%,100%{transform:none}75%{transform:translateY(4px) scale(.93)}}
+  .md{margin-top:16px} .md .alt{margin:0} .md .nm{color:#ff6a4a;box-shadow:inset 0 0 0 2px #b3261e} .md span{display:block;opacity:.75;margin-top:6px}
+  @media (prefers-reduced-motion:reduce){#act svg{animation:none}}
   #lid,#black,#slats{position:fixed;inset:0;pointer-events:none;display:none} #black{background:#000;z-index:4;opacity:0}
   #lid{z-index:3;--o:0;background:radial-gradient(ellipse 95% calc(var(--o)*95% + .1%) at 50% 50%,transparent 62%,#000 100%)}
   #slats{z-index:2;background:repeating-linear-gradient(180deg,#040302 0 2.8vh,rgba(4,3,2,.05) 3.4vh 7.8vh,#040302 8.4vh)}
@@ -54,10 +60,10 @@
 </head>
 <body>
 <div id="hud"><canvas id="hearts" width="330" height="110" role="img" aria-label="Hearts"></canvas><canvas id="bat" width="340" height="150" role="img" aria-label="Battery"></canvas><canvas id="keys" width="420" height="120" role="img" aria-label="Keys"></canvas><div id="goal"></div><div id="items"></div></div>
-<div id="lid"></div><div id="slats"></div><div id="black"></div><div id="cap" aria-live="polite"></div><button id="act"></button>
+<div id="lid"></div><div id="slats"></div><div id="black"></div><div id="cap" aria-live="polite"></div><button id="act"><span class="ic"></span><span class="lb"></span></button>
 <div id="note"><div class="paper"><div class="kn"></div><div class="tx"></div><div class="by"></div><div class="go">Put it away</div></div></div>
 <div id="dead"><div>NO HEARTS LEFT</div><h1>SIGNAL<br>LOST</h1><p>He kept you.</p><div><button id="again">Rewind the tape</button><a href="index.html">Back to the tapes</a></div></div>
-<div id="tape"><div>VOL. 1 END</div><h1>VOL. 2<br>COMING SOON</h1><p>He got out.</p><div><a class="rp" href="hall.html">Play again</a><a href="index.html">Back to the tapes</a></div></div>
+<div id="tape"><div>VOL. 1 END</div><h1>VOL. 2<br>COMING SOON</h1><p id="tapeline">He got out.</p><div><a class="rp" href="hall.html">Play again</a><a href="index.html">Back to the tapes</a></div></div>
 <div id="ui"><div><p>Loading</p></div></div>
 <script src="audio.js"></script>
 <script type="module" src="js/hall.js"></script>
