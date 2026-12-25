@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { flames } from './fire.js';
 export const ITEMS = [
-  { id: 'stun', name: 'Stun gun', give: 2, got: 'A stun gun. Two charges. Get close and aim.', svg: '<path d="M14 6h20v14l-4 4v24H18V24l-4-4z"/><path d="M17 6V1M31 6V1" /><path class="f" d="M25 10l-6 8h4l-2 7 7-9h-4l3-6z"/>' },
+  { id: 'stun', name: 'Stun gun', give: 2, got: 'A stun gun. Two charges. Let him get close, then aim.', svg: '<path d="M14 6h20v14l-4 4v24H18V24l-4-4z"/><path d="M17 6V1M31 6V1" /><path class="f" d="M25 10l-6 8h4l-2 7 7-9h-4l3-6z"/>' },
   { id: 'flare', name: 'Flare', give: 1, got: "A road flare. He can't move near it.", svg: '<path d="M19 16h10v31H19z"/><path d="M19 23h10M19 40h10"/><path class="f" d="M24 1c5 5 5 8 3 13h-6c-2-5 0-7 3-13z"/>' },
   { id: 'toy', name: 'Music box', give: 1, got: 'A music box. He goes to the sound.', svg: '<path d="M7 24h32v20H7zM7 24l4-9h24l4 9"/><path d="M39 33h6v-6"/><path class="f" d="M20 39v-9l9-2v9"/><circle class="f" cx="18" cy="39" r="2.4"/><circle class="f" cx="27" cy="37" r="2.4"/>' }];
 export function createItems({ scene, cam, home, S, M, C, SFX, $, say, lamp, pan, Q, touch }) {

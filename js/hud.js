@@ -1,26 +1,5 @@
-// Twin-bell alarm clock and a four-bar flashlight battery, drawn to look like real objects.
-const cv = id => document.getElementById(id), C = cv('clock'), c = C.getContext('2d'), Bt = cv('bat'), b = Bt.getContext('2d'), TAU = Math.PI * 2;
-let sd = 3; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
-const body = document.createElement('canvas'); body.width = 320; body.height = 372;
-{ const g = body.getContext('2d'), X = 160, Yc = 212;
-  const metal = (x0, y0, x1, y1, d = 1) => { const q = g.createLinearGradient(x0, y0, x1, y1); [[0, 150], [0.18, 232], [0.34, 96], [0.55, 58], [0.75, 128], [1, 34]].forEach(([a, v]) => q.addColorStop(a, `rgb(${v * d | 0},${v * 0.95 * d | 0},${v * 0.86 * d | 0})`)); return q; };
-  for (const s of [-1, 1]) { g.save(); g.translate(X + s * 78, 330); g.rotate(-s * 0.5); g.fillStyle = metal(-9, 0, 9, 0, 0.7); g.beginPath(); g.roundRect(-8, -22, 16, 56, 7); g.fill(); g.restore();
-    g.save(); g.translate(X + s * 72, 66); g.rotate(s * 0.62); g.fillStyle = metal(-7, 0, 7, 0, 0.8); g.fillRect(-5, 10, 10, 34); g.fillStyle = metal(-52, -30, 52, 20); g.beginPath(); g.arc(0, 16, 50, Math.PI, 0); g.closePath(); g.fill(); g.fillStyle = metal(-52, 0, 52, 0, 0.6); g.beginPath(); g.ellipse(0, 16, 50, 8, 0, 0, TAU); g.fill(); g.fillStyle = metal(-7, -40, 7, -30); g.beginPath(); g.arc(0, -36, 7, 0, TAU); g.fill();
-    for (let i = 0; i < 22; i++) { g.fillStyle = `rgba(96,44,16,${R() * 0.4})`; g.beginPath(); g.arc((R() - 0.5) * 80, 12 - R() * 32, 1 + R() * 4, 0, TAU); g.fill(); } g.restore(); }
-  g.strokeStyle = metal(110, 20, 210, 40, 0.9); g.lineWidth = 8; g.beginPath(); g.arc(X, 58, 34, Math.PI * 1.08, -0.08 * Math.PI); g.stroke();
-  g.fillStyle = metal(40, 90, 290, 330); g.beginPath(); g.arc(X, Yc, 132, 0, TAU); g.fill(); g.fillStyle = '#120f0c'; g.beginPath(); g.arc(X, Yc, 113, 0, TAU); g.fill(); g.strokeStyle = 'rgba(255,250,235,.35)'; g.lineWidth = 2; g.beginPath(); g.arc(X, Yc, 130, 3.4, 5.2); g.stroke();
-  const f = g.createRadialGradient(X - 20, Yc - 30, 10, X, Yc, 110); f.addColorStop(0, '#d9ceae'); f.addColorStop(0.7, '#b8a980'); f.addColorStop(1, '#6e5f41'); g.fillStyle = f; g.beginPath(); g.arc(X, Yc, 108, 0, TAU); g.fill(); g.save(); g.clip();
-  for (let i = 0; i < 46; i++) { const x = X + (R() - 0.5) * 220, y = Yc + (R() - 0.5) * 220, r = 6 + R() * 40, q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `rgba(80,48,16,${R() * 0.22})`); q.addColorStop(1, 'rgba(80,48,16,0)'); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); } g.restore();
-  g.fillStyle = '#17120d'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 31px Georgia,"Times New Roman",serif'; for (let i = 1; i <= 12; i++) { const a = i / 12 * TAU; g.fillText(i, X + Math.sin(a) * 78, Yc - Math.cos(a) * 78 + 2); }
-  for (let i = 0; i < 60; i++) { const a = i / 60 * TAU, l = i % 5 ? 5 : 10; g.strokeStyle = '#17120d'; g.lineWidth = i % 5 ? 1.5 : 3.5; g.beginPath(); g.moveTo(X + Math.sin(a) * 104, Yc - Math.cos(a) * 104); g.lineTo(X + Math.sin(a) * (104 - l), Yc - Math.cos(a) * (104 - l)); g.stroke(); } }
-// red hand marks 6: that is when you are safe
-export function drawClock(hours, shake = 0) {
-  c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 320, 372); if (shake) { c.translate(160, 212); c.rotate((Math.random() - 0.5) * 0.09 * shake); c.translate(-160 + (Math.random() - 0.5) * 8, -212); }
-  const h = shake ? (Math.random() < 0.5 ? -1 : 1) * 0.35 : 0; c.save(); c.translate(160, 92); c.rotate(h); c.fillStyle = '#6d675c'; c.fillRect(-3, -40, 6, 44); c.beginPath(); c.arc(0, -42, 10, 0, TAU); c.fill(); c.restore(); c.drawImage(body, 0, 0);
-  const hand = (a, l, w, col, tail = 14) => { c.save(); c.translate(160, 212); c.rotate(a); c.shadowColor = 'rgba(0,0,0,.55)'; c.shadowBlur = 5; c.shadowOffsetX = 3; c.shadowOffsetY = 4; c.fillStyle = col; c.beginPath(); c.moveTo(-w / 2, tail); c.lineTo(-w / 2, -l * 0.62); c.lineTo(0, -l); c.lineTo(w / 2, -l * 0.62); c.lineTo(w / 2, tail); c.fill(); c.restore(); };
-  hand(Math.PI, 50, 4, '#8e1a12', 0); hand(hours / 12 * TAU, 56, 11, '#14100c'); hand(hours % 1 * TAU, 88, 7, '#14100c'); hand(Math.floor(hours * 60) / 60 * 12 * TAU, 92, 2.4, '#8e1a12', 24);
-  c.fillStyle = '#2a241b'; c.beginPath(); c.arc(160, 212, 8, 0, TAU); c.fill(); const q = c.createLinearGradient(80, 110, 220, 300); q.addColorStop(0, 'rgba(255,255,255,.20)'); q.addColorStop(0.38, 'rgba(255,255,255,.03)'); q.addColorStop(0.4, 'rgba(255,255,255,0)'); c.fillStyle = q; c.beginPath(); c.arc(160, 212, 108, 0, TAU); c.fill();
-}
+// Four-bar flashlight battery, key ring and hearts, drawn to look like real objects.
+const cv = id => document.getElementById(id), Bt = cv('bat'), b = Bt.getContext('2d'), TAU = Math.PI * 2;
 let last = ''; export const bars = v => Math.max(0, Math.min(4, Math.ceil(v / 25)));
 export function drawBattery(v, t, dead) {
   const n = dead ? 0 : bars(v), low = n <= 1, on = !low || t % 0.7 < 0.42, key = n + '|' + on; if (key === last) return; last = key; Bt.setAttribute('aria-label', `Battery ${n} of 4 bars`);
@@ -33,3 +12,11 @@ export function drawBattery(v, t, dead) {
 const Kc = cv('keys');
 export function drawKeys(n) { if (!Kc) return; const k = Kc.getContext('2d'); k.clearRect(0, 0, 420, 120); Kc.setAttribute('aria-label', `${n} of 7 keys`);
   for (let i = 0; i < 7; i++) { const on = i < n; k.save(); k.translate(32 + i * 59, 28); k.rotate((i * 37 % 5 - 2) * 0.05); if (on) { k.shadowColor = 'rgba(230,180,80,.55)'; k.shadowBlur = 10; } const g = k.createLinearGradient(-14, 0, 14, 0); (on ? [[0, '#6b4c18'], [0.35, '#f2d48a'], [0.6, '#a8782c'], [1, '#4c340f']] : [[0, '#1c1a17'], [1, '#26231f']]).forEach(q => g.addColorStop(...q)); k.fillStyle = k.strokeStyle = g; k.lineWidth = 6; k.beginPath(); k.arc(0, 0, 13, 0, TAU); k.stroke(); k.fillRect(-3, 14, 6, 60); k.fillRect(-7, 17, 14, 5); k.fillRect(3, 56 - i % 3 * 3, 13, 6); k.fillRect(3, 67, 10 + i % 2 * 5, 6); k.restore(); } }
+// three hearts. beat speeds up when he is close; lost ones go dark and split.
+const Hc = cv('hearts');
+export function drawHearts(n, t = 0, fear = 0, lost = 0) { const k = Hc.getContext('2d'); k.clearRect(0, 0, 330, 110); Hc.setAttribute('aria-label', `${n} of 3 hearts`);
+  const path = () => { k.beginPath(); k.moveTo(0, 36); k.bezierCurveTo(-48, 4, -40, -36, -18, -34); k.bezierCurveTo(-7, -33, -2, -25, 0, -17); k.bezierCurveTo(2, -25, 7, -33, 18, -34); k.bezierCurveTo(40, -36, 48, 4, 0, 36); k.closePath(); };
+  for (let i = 0; i < 3; i++) { const on = i < n, dying = !on && i === n && lost > 0, p = (t * (1.1 + fear * 1.5) + i * 0.06) % 1, beat = on ? Math.max(0, 1 - p * 7) * 0.10 + Math.max(0, 1 - Math.abs(p - 0.24) * 9) * 0.06 : 0; k.save(); k.translate(58 + i * 104, 56); k.scale(1 + beat, 1 + beat); if (dying) k.translate((Math.random() - 0.5) * 8 * lost, 0);
+    if (on || dying) { k.shadowColor = 'rgba(150,14,10,.6)'; k.shadowBlur = 8 + beat * 120; } const g = k.createRadialGradient(-13, -18, 2, 0, 0, 46); (on || dying && lost > 0.5 ? [[0, '#b8402f'], [0.25, '#86170f'], [0.7, '#470806'], [1, '#1a0302']] : [[0, '#2c2523'], [1, '#0f0c0b']]).forEach(q => g.addColorStop(...q)); k.fillStyle = g; path(); k.fill(); k.shadowBlur = 0; k.lineWidth = 2.5; k.strokeStyle = on ? '#1e0403' : '#3a302c'; k.stroke();
+    if (on) { k.strokeStyle = 'rgba(40,4,4,.55)'; k.lineWidth = 2; k.beginPath(); k.moveTo(3, -14); k.quadraticCurveTo(-6, 2, 2, 24); k.moveTo(-2, 2); k.quadraticCurveTo(-16, 0, -22, -10); k.moveTo(-1, 8); k.quadraticCurveTo(14, 4, 22, -8); k.stroke(); k.fillStyle = 'rgba(255,215,190,.22)'; k.beginPath(); k.ellipse(-19, -20, 7, 4.5, -0.7, 0, TAU); k.fill(); }
+    else { k.strokeStyle = '#000'; k.lineWidth = 5; k.beginPath(); [[1, -18], [-7, -7], [6, 2], [-5, 13], [2, 34]].forEach((q, j) => j ? k.lineTo(...q) : k.moveTo(...q)); k.stroke(); } k.restore(); } }

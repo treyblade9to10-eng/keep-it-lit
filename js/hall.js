@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { createScare } from './scare.js';
 import { createQuietOne } from './quietone.js';
-import { drawClock, drawBattery, bars } from './hud.js';
+import { drawBattery, bars } from './hud.js';
 import { buildHall, HALL, flashlight, dust, film, makeRenderer, texturesReady, PHONE } from './world.js';
 const $ = id => document.getElementById(id), ui = $('ui'), SFX = window.SFX, GOAL = 50;
 const r = makeRenderer(), scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(66, 1, 0.03, 60), post = film(r); r.toneMappingExposure = 1.5;
@@ -14,7 +14,7 @@ const S = { mode: 'menu', t: 0, yaw: 0, pitch: -0.02, ay: 0, ap: 0, x: 0, z: 0.6
 const M = { phase: 'menu', x: 0.1, z: -6, phi: 0, phiT: 0, k: 0, turn: 0, seen: 0, yaw: Math.PI, burst: 0, rest: 1, t: 0, gait: 0 };
 const say = h => { ui.innerHTML = h ? `<div>${h}</div>` : ''; ui.style.display = h ? 'flex' : 'none'; };
 const seen = () => { try { return localStorage.kil_dream; } catch { return 0; } };
-const intro = () => say(`<h1>THE QUIET ONE</h1><p>A tape came in the mail with no name on it. You pressed play.<br>You don't remember falling asleep.</p><p class="how">It only moves when your light is off it. Staring drains the battery.<br>${PHONE ? 'Left thumb walks, right thumb looks. Tap the button to use things.' : 'Mouse to look, WASD to walk, E to use things.'}</p><button data-go>Turn on the flashlight</button>${seen() ? '<button data-skip class="alt">Skip the dream</button>' : ''}<a href="index.html">Back to the tapes</a>`);
+const intro = () => say(`<h1>THE QUIET ONE</h1><p>A tape came in the mail with no name on it. You pressed play.<br>You don't remember falling asleep.</p><p class="how">It only moves when your light is off it. Staring drains the battery.<br>${PHONE ? 'Left thumb walks (push gently to sneak), right thumb looks. Tap the button to use things.' : 'Mouse to look, WASD to walk, Shift to sneak, E to use things.'}</p><button data-go>Turn on the flashlight</button>${seen() ? '<button data-skip class="alt">Skip the dream</button>' : ''}<a href="index.html">Back to the tapes</a>`);
 function start() { SFX.init(); Object.assign(S, { mode: 'play', yaw: 0, pitch: -0.02, ay: 0, ap: 0, x: 0, z: 0.6, bat: 100, off: 0, surv: 0, scare: 0, lt: 0, tk: 0, beat: 0, knock: 9, dead: false });
   Object.assign(M, { phase: 'still', x: 0.1, z: -12.4, phi: 0, phiT: 0, k: 0, turn: 0, seen: 0, yaw: Math.PI, burst: 0, rest: 1.2, t: 0, gait: 0, warned: false }); Object.assign(Q, { wild: 0, reach: 0, hunch: 0.12, k: 0, gait: 0, stare: 0, back: 1 }); Q.jaw.value = 0.35; face.intensity = 0; say(''); $('hud').style.display = 'block'; if (!PHONE) lock(); }
 const lock = () => { try { const p = r.domElement.requestPointerLock(); p && p.catch && p.catch(() => {}); } catch {} };
@@ -70,8 +70,8 @@ function update(dt) {
     S.knock -= dt; if (S.knock <= 0) { S.knock = 9 + Math.random() * 11; SFX.knock(2 + Math.random() * 2 | 0, Math.random() < 0.5 ? -0.9 : 0.9, 0.7); }
     S.beat -= dt; if (S.beat <= 0) { const c = Math.max(0, Math.min(1, (9 - d) / 8)); S.beat = 1.15 - c * 0.8; SFX.beat(0.2 + c * 0.6); }
     if (d < 1.05 && M.phase !== 'drop') { nightmare(); return; }
-    const tk = Math.floor(S.surv / GOAL * 6 * 60 / 5); if (tk !== S.tk) { S.tk = tk; SFX.tick(tk % 2); } drawClock(S.surv / GOAL * 6); drawBattery(S.bat, S.t, S.dead);
-  } else if (S.mode === 'ring') { S.scare += dt; drawClock(6, 1); if (S.scare > 2) { nightmare(); return; } }
+    drawBattery(S.bat, S.t, S.dead);
+  } else if (S.mode === 'ring') { S.scare += dt; if (S.scare > 2) { nightmare(); return; } }
   else { M.k = 0; M.yaw = 0; M.phi = 0; Q.k = 0; Q.stare = 1; Q.hunch = 0.2; place(); }
   const k = 1 - Math.exp(-dt * 13); S.ay += (S.yaw - S.ay) * k; S.ap += (S.pitch - S.ap) * k;
   cam.position.set(S.x, 1.6 + Math.sin(S.bob * 2) * 0.018 + Math.sin(S.t * 1.3) * 0.004, S.z); cam.rotation.set(S.pitch, S.yaw, Math.sin(S.bob) * 0.004, 'YXZ'); cam.updateMatrixWorld();
@@ -88,7 +88,7 @@ const fov = () => cam.aspect < 1 ? 78 : 66, scare = createScare({ Q, cam, face, 
 function nightmare() { S.mode = 'scare'; $('hud').style.display = 'none'; const y = S.yaw; Q.root.scale.setScalar(1); scare.start(true, y); try { localStorage.kil_dream = 1; } catch {} }
 let house = null, loading = null;
 async function enterHouse() { if (loading) return; loading = 1; S.mode = 'load'; $('black').style.display = 'block'; $('black').style.opacity = 1; say(''); $('hud').style.display = 'none'; const { createChapter } = await import('./chapter.js'); scene.remove(hall); hall.traverse(o => { if (o.geometry) o.geometry.dispose(); }); house = await createChapter({ r, scene, cam, post, Q, torch, bounce, motes, face, S, K, stick, $, SFX, fov, lock, unlock: () => document.exitPointerLock && document.exitPointerLock() }); house.begin(); window.KIL.house = house; }
-await texturesReady(); drawClock(0); drawBattery(100, 0, false); S.mode = 'menu'; intro(); let last = performance.now();
+await texturesReady(); drawBattery(100, 0, false); S.mode = 'menu'; intro(); let last = performance.now();
 function tick(dt) { if (house) house.step(dt); else if (S.mode === 'scare') { S.t += dt; const over = scare.update(dt); $('black').style.display = scare.black ? 'block' : 'none'; $('black').style.opacity = scare.black; if (over) enterHouse(); else Q.update(dt, cam); } else if (S.mode !== 'load') update(dt); }
 r.setAnimationLoop(n => { if (window.PAUSE) return; const dt = Math.min(0.05, (n - last) / 1000); last = n; tick(dt); post.render(house ? house.view : scene, cam, S.t); window.READY = 1; });
 window.KIL = { K, S, Q, M, start, cam, update, tick, enterHouse, nightmare, scare, r };
