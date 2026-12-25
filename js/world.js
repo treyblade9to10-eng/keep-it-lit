@@ -6,8 +6,9 @@ export const PHONE = matchMedia('(pointer:coarse)').matches;
 const LOW = location.search.includes('low');
 const base = new URL('../assets/', import.meta.url), TL = new THREE.TextureLoader(), GL = new GLTFLoader(), pend = [];
 
+const cache = {};
 export function mat(name, rx = 1, ry = 1, opts = {}) {
-  const t = k => { const x = TL.load(new URL(`tex/${name}_${k}.jpg`, base).href, () => done()); let done; pend.push(new Promise(r => done = r)); x.wrapS = x.wrapT = THREE.RepeatWrapping; x.repeat.set(rx, ry); x.anisotropy = 8; if (k === 'diff') x.colorSpace = THREE.SRGBColorSpace; return x; };
+  const t = k => { const ck = [name, k, rx, ry].join(); if (cache[ck]) return cache[ck]; const x = TL.load(new URL(`tex/${name}_${k}.jpg`, base).href, () => done()); let done; pend.push(new Promise(r => done = r)); x.wrapS = x.wrapT = THREE.RepeatWrapping; x.repeat.set(rx, ry); x.anisotropy = 8; if (k === 'diff') x.colorSpace = THREE.SRGBColorSpace; return cache[ck] = x; };
   return new THREE.MeshStandardMaterial(Object.assign({ map: t('diff'), normalMap: t('nor'), roughnessMap: t('rough'), envMapIntensity: 0.3 }, opts));
 }
 export const texturesReady = () => Promise.all(pend);

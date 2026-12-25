@@ -122,7 +122,7 @@ export async function createQuietOne() {
   root.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; } });
   const T = { r: 0.1, n: 0.05, y: 0 }, tw = { r: 0, n: 0, y: 0 }, cw = V3(), up = V3(), inv = new QT(), look = new QT(), wq = new QT();
   // k: 0 standing, 1 on all fours. gait: metres travelled. stare: 0 head follows body, 1 head aims at you no matter where the body points
-  const S = { root, neck, head, eyes, jaw, k: 0, gait: 0, back: 0, hunch: 0.3, reach: 0, stare: 1, wild: 0, t: 0, next: 0, bones: B,
+  const S = { root, neck, head, eyes, jaw, grab: [null, null], flip: false, k: 0, gait: 0, back: 0, hunch: 0.3, reach: 0, stare: 1, wild: 0, t: 0, next: 0, bones: B,
     update(dt, camera) {
       S.t += dt; S.next -= dt; const k = S.k, t = S.t, mix = (a, b) => a + (b - a) * k;
       if (S.next <= 0) { const w = S.wild; S.next = w ? 0.04 + Math.random() * 0.1 : 0.5 + Math.random() * 2.2; T.r = (Math.random() < 0.5 ? -1 : 1) * (0.06 + Math.random() * 0.34); T.n = (Math.random() - 0.4) * 0.2; T.y = (Math.random() - 0.5) * 0.24; }
@@ -136,10 +136,10 @@ export async function createQuietOne() {
         const gait = o => { const c = ((ph + o) % 1 + 1) % 1; return c < 0.6 ? [0.5 - c / 0.6, 0] : [-0.5 + (c - 0.6) / 0.4, Math.sin((c - 0.6) / 0.4 * Math.PI)]; };
         // arm
         const sh = q.sh.clone().sub(J.chest).applyQuaternion(cq).add(cp), [az, al] = gait(i ? 0.5 : 0), l1 = q.sh.distanceTo(q.el), l2 = q.el.distanceTo(q.wr);
-        const hs = V3(q.wr.x + s * 0.01, q.wr.y - 0.04 + S.hunch * 0.02, q.wr.z + 0.10 * S.hunch * 3 + Math.sin(st * 6.283 + i * 3.14) * 0.05 * amp).lerp(V3(s * 0.27, 1.78, 0.62), S.reach), hc = V3(s * (0.56 + al * 0.05), 0.045 + al * 0.17, 0.90 + az * 0.60), tgt = hs.lerp(hc, k); tgt.y += Math.sin(k * Math.PI) * 0.25 * (1 - i * 0.6);
+        const hs = V3(q.wr.x + s * 0.01, q.wr.y - 0.04 + S.hunch * 0.02, q.wr.z + 0.10 * S.hunch * 3 + Math.sin(st * 6.283 + i * 3.14) * 0.05 * amp).lerp(V3(s * 0.27, 1.78, 0.62), S.reach), hc = V3(s * (0.56 + al * 0.05), 0.045 + al * 0.17, 0.90 + az * 0.60), tgt = hs.lerp(hc, k); tgt.y += Math.sin(k * Math.PI) * 0.25 * (1 - i * 0.6); const gr = S.grab[i]; if (gr) tgt.lerp(gr.p, gr.w);
         const pole = V3(s * mix(0.35, 0.55), mix(0, 1), mix(-1, -0.25)), [el, wr] = ik(sh, tgt, l1, l2, pole), bp = V3(0, 0, -1);
         put('ua' + i, sh, frame(el.clone().sub(sh), pole).multiply(frame(q.el.clone().sub(q.sh), bp).invert())); const fq = frame(wr.clone().sub(el), pole).multiply(frame(q.wr.clone().sub(q.el), bp).invert()); put('fa' + i, el, fq);
-        const f = V3(s * 0.35, 0.10, 0.93).normalize(), u = V3(0, 1, 0.0).addScaledVector(f, -f.y).normalize().multiplyScalar(s), yy = f.clone().negate(), zz = V3().crossVectors(u, yy), flat = new QT().setFromRotationMatrix(_m.makeBasis(u, yy, zz)); put('ha' + i, wr, fq.clone().slerp(flat, k));
+        const f = V3(s * 0.35, 0.10, 0.93).normalize(), u = V3(0, 1, 0.0).addScaledVector(f, -f.y).normalize().multiplyScalar(s), yy = f.clone().negate(), zz = V3().crossVectors(u, yy), flat = new QT().setFromRotationMatrix(_m.makeBasis(u, yy, zz)); put('ha' + i, wr, fq.clone().slerp(flat, gr ? gr.flat : k));
         // leg
         const hj = q.hip.clone().sub(J.hips).applyQuaternion(hq).add(hp), [lz, ll] = gait(i ? 0.05 : 0.55), wk = Math.sin(st * 6.283 + i * 3.14) * amp * (S.back ? -1 : 1), wl = Math.max(0, Math.cos(st * 6.283 + i * 3.14)) * amp;
         const ft = V3(q.an.x, q.an.y + wl * 0.05, q.an.z + wk * 0.17).lerp(V3(s * (0.54 + ll * 0.05), 0.085 + ll * 0.15, -0.30 + lz * 0.60), k), lp = V3(s * mix(0.12, 0.7), mix(0, 1), mix(1, 0.15)), [kn, an] = ik(hj, ft, q.hip.distanceTo(q.kn), q.kn.distanceTo(q.an), lp), lb = V3(0, 0, 1);
@@ -148,7 +148,7 @@ export async function createQuietOne() {
       neck.position.copy(J.neck).sub(J.chest).applyQuaternion(cq).add(cp); root.updateMatrixWorld(true);
       const rest = new QT().setFromAxisAngle(X, mix(0.1, 0.1));
       if (camera) { camera.getWorldPosition(cw); root.worldToLocal(cw); cw.sub(neck.position).normalize(); root.getWorldQuaternion(inv).invert(); up.set(0.0001, k > 0.5 ? -1 : 1, 0).applyQuaternion(inv); _x.crossVectors(up, cw).normalize(); _y.crossVectors(cw, _x); look.setFromRotationMatrix(_m.makeBasis(_x, _y, cw)); rest.slerp(look, S.stare); }
-      neck.quaternion.copy(rest).multiply(wq.setFromEuler(new THREE.Euler(tw.n, tw.y, tw.r))); hairDown.visible = k <= 0.5; hairUp.visible = k > 0.5; neck.updateMatrixWorld(true);
+      neck.quaternion.copy(rest).multiply(wq.setFromEuler(new THREE.Euler(tw.n, tw.y, tw.r))); const hu = S.flip || k > 0.5; hairDown.visible = !hu; hairUp.visible = hu; neck.updateMatrixWorld(true);
       if (camera) { camera.getWorldPosition(cw); for (const q of eyes) q.lookAt(cw); }
     } };
   S.update(0.01); return S;

@@ -7,11 +7,12 @@
 <meta name="theme-color" content="#000000">
 <title>KEEP IT LIT</title>
 <style>
+  @font-face{font-family:Marker;src:url(fonts/Marker.ttf)}
   @font-face{font-family:VT;src:url(fonts/VT323.ttf)}
   html,body{margin:0;height:100%;background:#000;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
   body{position:fixed;inset:0;font-family:VT,monospace;color:#d9d6c8}
   canvas{display:block;position:fixed;inset:0}
-  #hud{position:fixed;inset:0;display:none;pointer-events:none}
+  #hud{position:fixed;inset:0;z-index:3;display:none;pointer-events:none}
   #clock{position:absolute;inset:auto;left:max(14px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));width:clamp(92px,13vmin,132px);filter:drop-shadow(0 6px 10px rgba(0,0,0,.8))}
   #bat{position:absolute;inset:auto;right:max(18px,env(safe-area-inset-right));top:max(22px,env(safe-area-inset-top));width:clamp(96px,14vmin,140px);filter:drop-shadow(0 6px 10px rgba(0,0,0,.8))}
   #ui{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;background:rgba(0,0,0,.55);font-size:22px;line-height:1.35;padding:20px}
@@ -20,12 +21,33 @@
   button,a{font:inherit;color:inherit}
   button{background:#d9d6c8;color:#0a0a0a;border:0;padding:10px 28px;cursor:pointer}
   a{display:block;margin-top:18px;opacity:.7}
+  #keys{position:absolute;inset:auto;right:max(18px,env(safe-area-inset-right));top:calc(max(22px,env(safe-area-inset-top)) + clamp(52px,7.6vmin,76px));width:clamp(140px,21vmin,210px);display:none}
+  #goal{position:absolute;left:0;right:0;top:max(18px,env(safe-area-inset-top));margin:auto;width:min(44vw,420px);text-align:center;font-size:clamp(17px,2.6vmin,24px);text-shadow:0 1px 6px #000,0 0 2px #000;display:none}
+  @media (max-aspect-ratio:1/1){#goal{top:calc(max(12px,env(safe-area-inset-top)) + 124px);width:80vw}}
+  .house #keys,.house #goal{display:block}
+  #cap{position:fixed;left:24px;right:24px;bottom:max(17vh,120px);text-align:center;font-size:clamp(24px,4vmin,38px);text-shadow:0 2px 10px #000,0 0 3px #000;opacity:0;transition:opacity .45s;pointer-events:none;z-index:6}
+  .cine #cap{bottom:max(4.2vh,20px)}
+  body::before,body::after{content:"";position:fixed;left:0;right:0;height:0;background:#000;transition:height .7s;z-index:5;pointer-events:none}
+  body::before{top:0} body::after{bottom:0} .cine::before,.cine::after{height:12vh}
+  #act{position:fixed;left:50%;bottom:max(7vh,44px);transform:translateX(-50%);display:none;z-index:4;min-height:48px;padding:11px 26px;font-size:clamp(20px,3vmin,26px);color:#efe9d8;background:linear-gradient(90deg,rgba(200,150,60,.75) calc(var(--p,0)*100%),rgba(10,9,8,.72) 0);white-space:pre}
+  #lid,#black,#slats{position:fixed;inset:0;pointer-events:none;display:none} #black{background:#000;z-index:4;opacity:0}
+  #lid{z-index:3;--o:0;background:radial-gradient(ellipse 95% calc(var(--o)*95% + .1%) at 50% 50%,transparent 62%,#000 100%)}
+  #slats{z-index:2;background:repeating-linear-gradient(180deg,#040302 0 2.8vh,rgba(4,3,2,.05) 3.4vh 7.8vh,#040302 8.4vh)}
+  #note{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.6);z-index:7;padding:16px;cursor:pointer}
+  #note .paper{width:min(440px,92vw);max-height:88vh;overflow:auto;box-sizing:border-box;padding:30px 32px 24px;color:#1d1a20;background:radial-gradient(ellipse at 20% 15%,rgba(120,80,30,.28),transparent 45%),radial-gradient(ellipse at 85% 90%,rgba(80,45,15,.42),transparent 50%),#cbbf9f;box-shadow:0 18px 50px #000;transform:rotate(-1.2deg);font:clamp(17px,2.7vmin,21px)/1.42 Marker,cursive}
+  #note .kn{font:20px VT,monospace;color:#6d2417;margin-bottom:12px} #note .tx{white-space:pre-line} #note .by{text-align:right;margin-top:14px;font-size:1.15em} #note .go{font:20px VT,monospace;margin-top:16px;color:#4a4033}
+  #tape{position:fixed;inset:0;display:none;z-index:9;background:#040506;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:26px;text-shadow:3px 0 rgba(255,40,40,.55),-3px 0 rgba(40,200,255,.5)} #tape::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.05) 0 1px,transparent 1px 4px)}
+  #tape h1{font-weight:400;font-size:clamp(56px,13vw,130px);line-height:.95;margin:6px 0 10px} #tape p{margin:0 0 30px} #tape a{display:inline-block;margin:6px;text-shadow:none} #tape .rp{background:#d9d6c8;color:#0a0a0a;text-decoration:none;padding:10px 26px;opacity:1}
+  .alt{background:none;color:#d9d6c8;box-shadow:inset 0 0 0 2px #d9d6c8;margin-left:12px} .how{opacity:.65!important}
 </style>
 <script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
 <script src="autoupdate.js" defer></script>
 </head>
 <body>
-<div id="hud"><canvas id="clock" width="320" height="372" role="img" aria-label="Alarm clock"></canvas><canvas id="bat" width="340" height="150" role="img" aria-label="Battery"></canvas></div>
+<div id="hud"><canvas id="clock" width="320" height="372" role="img" aria-label="Alarm clock"></canvas><canvas id="bat" width="340" height="150" role="img" aria-label="Battery"></canvas><canvas id="keys" width="420" height="120" role="img" aria-label="Keys"></canvas><div id="goal"></div></div>
+<div id="lid"></div><div id="slats"></div><div id="black"></div><div id="cap" aria-live="polite"></div><button id="act"></button>
+<div id="note"><div class="paper"><div class="kn"></div><div class="tx"></div><div class="by"></div><div class="go">Put it away</div></div></div>
+<div id="tape"><div>VOL. 1 END</div><h1>VOL. 2<br>COMING SOON</h1><p>He got out.</p><div><a class="rp" href="hall.html">Play again</a><a href="index.html">Back to the tapes</a></div></div>
 <div id="ui"><div><p>Loading</p></div></div>
 <script src="audio.js"></script>
 <script type="module" src="js/hall.js"></script>

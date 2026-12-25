@@ -1,10 +1,10 @@
 // All sounds are generated live with WebAudio (no files).
 (function () {
-  let ac, master, noiseBuf, droneG;
+  let ac, panner, out, master, noiseBuf, droneG;
   function init() {
     if (ac) { ac.resume(); return; }
     ac = new (window.AudioContext || window.webkitAudioContext)();
-    master = ac.createGain(); master.gain.value = 0.8; master.connect(ac.destination);
+    master = ac.createGain(); master.gain.value = 0.8; const lim = ac.createDynamicsCompressor(); lim.threshold.value = -10; lim.ratio.value = 14; lim.attack.value = 0.002; lim.release.value = 0.18; master.connect(lim); lim.connect(ac.destination); panner = ac.createStereoPanner ? ac.createStereoPanner() : ac.createGain(); panner.connect(master); out = master;
     noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
     const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     // drone: two detuned low saws + a hollow wind
@@ -21,7 +21,7 @@
     const t = t0 || ac.currentTime, s = ac.createBufferSource(); s.buffer = noiseBuf; s.playbackRate.value = 0.7 + Math.random() * 0.6;
     const f = ac.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
     const g = ac.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-    s.connect(f); f.connect(g); g.connect(master); s.start(t, Math.random()); s.stop(t + dur + 0.05);
+    s.connect(f); f.connect(g); g.connect(out); s.start(t, Math.random()); s.stop(t + dur + 0.05);
     return f;
   }
   const A = {
@@ -44,6 +44,21 @@
     // hands and feet slapping fast across boards
     scuttle(vol = 0.3) { if (!ac) return; const t = ac.currentTime; for (let i = 0; i < 5; i++) { const q = t + i * 0.062 + Math.random() * 0.02; noise(0.05, 'lowpass', 500 + Math.random() * 500, 1, vol, q); noise(0.02, 'bandpass', 2600, 4, vol * 0.35, q + 0.008); } },
     scrape(vol = 0.12) { if (!ac) return; const f = noise(0.9, 'bandpass', 700, 9, vol); f.frequency.linearRampToValueAtTime(1500, ac.currentTime + 0.8); },
+    at(pan, fn) { if (!ac) return; if (panner.pan) panner.pan.value = Math.max(-1, Math.min(1, pan)); out = panner; fn(); out = master; },
+    hush(sec) { if (!ac) return; const t = ac.currentTime; droneG.gain.cancelScheduledValues(t); droneG.gain.setTargetAtTime(0, t, 0.04); droneG.gain.setTargetAtTime(1, t + sec, 2.5); },
+    creak(vol = 0.2) { if (!ac) return; const t = ac.currentTime; for (let i = 0; i < 16; i++) noise(0.03, 'bandpass', 420 + i * 34 + Math.random() * 60, 18, vol * 2, t + i * 0.045 + Math.random() * 0.02); },
+    drawer() { if (!ac) return; const f = noise(0.42, 'bandpass', 380, 2, 0.3); f.frequency.linearRampToValueAtTime(760, ac.currentTime + 0.4); noise(0.07, 'lowpass', 320, 1, 0.5, ac.currentTime + 0.42); },
+    key() { if (!ac) return; const t = ac.currentTime; for (let i = 0; i < 7; i++) { const o = ac.createOscillator(), g = ac.createGain(), q = t + i * 0.05 + Math.random() * 0.03; o.type = 'triangle'; o.frequency.value = 2800 + Math.random() * 3600; g.gain.setValueAtTime(0.0001, q); g.gain.exponentialRampToValueAtTime(0.09, q + 0.002); g.gain.exponentialRampToValueAtTime(0.001, q + 0.14); o.connect(g); g.connect(master); o.start(q); o.stop(q + 0.16); } },
+    lock() { if (!ac) return; const t = ac.currentTime; noise(0.03, 'bandpass', 2300, 5, 0.6, t); noise(0.05, 'bandpass', 900, 4, 0.7, t + 0.09); noise(0.12, 'lowpass', 260, 1, 0.6, t + 0.38); },
+    pour() { if (!ac) return; const t = ac.currentTime; for (let i = 0; i < 22; i++) noise(0.09, 'bandpass', 500 + Math.random() * 900, 3, 0.16, t + i * 0.075); },
+    match() { if (!ac) return; const f = noise(0.75, 'highpass', 2600, 0.7, 0.4); f.frequency.linearRampToValueAtTime(900, ac.currentTime + 0.7); },
+    boom(vol = 0.9) { if (!ac) return; const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(95, t); o.frequency.exponentialRampToValueAtTime(24, t + 0.9); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + 1.5); o.connect(g); g.connect(master); o.start(t); o.stop(t + 1.6); noise(0.5, 'lowpass', 240, 1, vol * 0.8); },
+    // looping beds: fire, rain. returns a stop function
+    bed(kind, vol) { if (!ac) return () => {}; const g = ac.createGain(), n = ac.createBufferSource(), f = ac.createBiquadFilter(); n.buffer = noiseBuf; n.loop = true; f.type = kind === 'fire' ? 'lowpass' : 'bandpass'; f.frequency.value = kind === 'fire' ? 420 : 2600; f.Q.value = 0.4; g.gain.value = 0; g.gain.setTargetAtTime(vol, ac.currentTime, 0.8); n.connect(f); f.connect(g); g.connect(master); n.start(); const id = kind === 'fire' ? setInterval(() => noise(0.03, 'bandpass', 1200 + Math.random() * 3000, 5, vol * Math.random()), 70) : 0; return () => { clearInterval(id); g.gain.setTargetAtTime(0, ac.currentTime, 0.35); n.stop(ac.currentTime + 2); }; },
+    // the big one: sub drop, tearing metal, layered shriek, then a ringing ear
+    sting() { if (!ac) return; const t = ac.currentTime; A.scream(); A.boom(1); const ws = ac.createWaveShaper(), c = new Float32Array(256); for (let i = 0; i < 256; i++) c[i] = Math.tanh((i / 128 - 1) * 9); ws.curve = c; const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.4, t + 0.015); g.gain.setValueAtTime(0.4, t + 1.0); g.gain.exponentialRampToValueAtTime(0.001, t + 1.35); ws.connect(g); g.connect(master);
+      for (const f of [311, 466, 739, 1108, 1661]) { const o = ac.createOscillator(), l = ac.createOscillator(), lg = ac.createGain(), og = ac.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f * 0.7, t); o.frequency.exponentialRampToValueAtTime(f * 1.5, t + 0.18); o.frequency.linearRampToValueAtTime(f * 1.12, t + 1.3); l.frequency.value = 31 + Math.random() * 22; lg.gain.value = f * 0.16; l.connect(lg); lg.connect(o.frequency); og.gain.value = 0.15; o.connect(og); og.connect(ws); o.start(t); l.start(t); o.stop(t + 1.4); l.stop(t + 1.4); }
+      const r = ac.createOscillator(), rg = ac.createGain(); r.frequency.value = 5200; rg.gain.setValueAtTime(0.0001, t + 1.2); rg.gain.exponentialRampToValueAtTime(0.035, t + 1.35); rg.gain.exponentialRampToValueAtTime(0.0005, t + 4.2); r.connect(rg); rg.connect(master); r.start(t + 1.2); r.stop(t + 4.3); },
     tick(hi) { if (!ac) return; noise(0.018, 'bandpass', hi ? 3400 : 2500, 9, 0.13); },
     ring() { if (!ac) return; const t = ac.currentTime; for (let i = 0; i < 34; i++) for (const f of [2093, 2637, 4410]) { const o = ac.createOscillator(), g = ac.createGain(), q = t + i * 0.055; o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, q); g.gain.exponentialRampToValueAtTime(0.07, q + 0.003); g.gain.exponentialRampToValueAtTime(0.001, q + 0.09); o.connect(g); g.connect(master); o.start(q); o.stop(q + 0.1); } },
     flick() { if (!ac) return; noise(0.02, 'highpass', 4000, 1, 0.15); },
