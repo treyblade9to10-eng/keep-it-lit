@@ -36,7 +36,7 @@ for a,n in [('arm64','KeepItLit-Mac.zip'),('x64','KeepItLit-Mac-Intel.zip')]:
     run(DK+'/rcodesign','sign',A,stdout=sp.DEVNULL,stderr=sp.DEVNULL); pack(A,out+'/'+n); shutil.rmtree(M)
 # android
 T=out+'/apk'; BT=AN+'/android-15'; J=AN+'/jdk/bin'; env=dict(os.environ,JAVA_HOME=AN+'/jdk',PATH=J+':'+os.environ['PATH']); PF=AN+'/android-35/android.jar'
-os.makedirs(T+'/res/mipmap-xxxhdpi'); os.makedirs(T+'/cls'); os.makedirs(T+'/assets'); shutil.copy(ROOT+'/icons/icon-192.png',T+'/res/mipmap-xxxhdpi/icon.png'); os.rename(WWW,T+'/assets/www')
+os.makedirs(T+'/res/mipmap-xxxhdpi'); os.makedirs(T+'/cls'); os.makedirs(T+'/assets'); shutil.copy(ROOT+'/icons/icon-192.png',T+'/res/mipmap-xxxhdpi/icon.png'); os.makedirs(T+'/res/drawable-nodpi'); os.makedirs(T+'/res/mipmap-anydpi-v26'); shutil.copy(ROOT+'/icons/icon-round.png',T+'/res/drawable-nodpi/icon_art.png'); open(T+'/res/mipmap-anydpi-v26/icon.xml','w').write('<?xml version="1.0" encoding="utf-8"?><adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@drawable/icon_art"/><foreground android:drawable="@android:color/transparent"/></adaptive-icon>'); os.rename(WWW,T+'/assets/www')
 run(BT+'/aapt2','compile','--dir',T+'/res','-o',T+'/res.zip'); n=[int(x) for x in ver.split('.')]
 run(BT+'/aapt2','link','-o',T+'/a.apk','-I',PF,'--manifest',HERE+'/android/AndroidManifest.xml','-A',T+'/assets','--min-sdk-version','24','--target-sdk-version','35','--version-code',str(n[0]*10000+n[1]*100+n[2]),'--version-name',ver,T+'/res.zip')
 run(J+'/javac','-source','8','-target','8','-nowarn','-cp',PF,'-d',T+'/cls',HERE+'/android/MainActivity.java',stderr=sp.DEVNULL)
