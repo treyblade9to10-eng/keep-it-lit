@@ -27,8 +27,11 @@ export function createExtras({ home, C, S, M, SFX, say, noise, goal }) {
     for (const s of sheets) if (!s.taken) tryit(s.x, s.z, s.y, { id: s, label: 'Take the drawing', time: 0, run: () => { s.taken = true; s.m.visible = false; X.got++; SFX.drawer(); say(`${DRAW[s.i]}  Danny's drawings: ${X.got} of 5.` + (X.got === 5 ? ' He would want them on his wall.' : ''), X.got === 5 ? 5.5 : 3.5); } }, 1.7);
     if (!X.power) tryit(3, 31.75, 1.4, { id: 'fuse' + X.flips, label: `Flip breaker ${X.flips + 1} of 3`, time: 0.9, start: () => SFX.scrape(0.1), run: () => { lev[X.flips].position.y = 0.06; X.flips++; SFX.lock(); noise(3, 31.2); if (X.flips === 3) { X.power = true; X.next = C.night + 110 + Math.random() * 80; SFX.boom(0.4); say('The lights are back.', 2.5); goal(); } } }, 1.7);
   };
+  // for saved games
+  X.dump = () => ({ power: X.power, flips: X.flips, got: X.got, up: X.up, cuts: X.cuts, next: X.next, sheets: sheets.map(s => [s.x, s.y, s.z, s.m.rotation.y, s.m.rotation.z, s.taken]) });
+  X.load = d => { for (const k of ['power', 'flips', 'got', 'up', 'cuts', 'next']) X[k] = d[k]; sheets.forEach((s, i) => { const [x, y, z, r, q, taken] = d.sheets[i]; Object.assign(s, { x, y, z, taken }); s.m.position.set(x, y, z); s.m.rotation.set(0, r, q); s.m.visible = !taken; (z > 16 ? home.down : home.up).add(s.m); }); if (X.up) X.hang(); lev.forEach((l, i) => l.position.y = X.power || i < X.flips ? 0.06 : -0.03); };
   X.hang = () => { X.up = true; hung.forEach(m => m.visible = true); };
-  X.update = dt => { if (X.power && X.cuts < 2 && C.keys >= 2 && C.keys < 7 && C.night > X.next && M.state !== 'hunt' && !C.hidden) X.cut();
+  X.update = dt => { if (X.power && X.cuts < 2 && C.keys >= 2 && C.keys < 7 && C.night > X.next && M.state !== 'hunt' && !C.hidden && !C.chase) X.cut();
     let b = null, bd = 1e9; for (const p of LP) if (p.f === C.floor) { const d = Math.hypot(p.x - S.x, p.z - S.z); if (d < bd) { bd = d; b = p; } } if (X.at !== b) { X.amt = Math.max(0, X.amt - dt * 5); if (X.amt <= 0) X.at = b; } else X.amt = Math.min(1, X.amt + dt * 3); const fl = X.power ? (Math.random() < 0.02 ? 0.4 : 1) * (0.94 + 0.06 * Math.sin(S.t * 21)) : 0; if (X.at) mains.position.set(X.at.x, X.at.y, X.at.z); mains.intensity = 1.5 * X.amt * fl; glow(fl); pilot.material.color.setRGB(...(X.power ? [0.1, 1.4, 0.2] : S.t % 0.8 < 0.4 ? [2.5, 0.15, 0.08] : [0.1, 0, 0])); };
   X.off = () => { mains.intensity = 0; glow(0); };
   return X;

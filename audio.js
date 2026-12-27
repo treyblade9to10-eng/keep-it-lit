@@ -1,10 +1,10 @@
 // All sounds are generated live with WebAudio (no files).
 (function () {
-  let ac, panner, out, master, noiseBuf, droneG;
+  let ac, panner, out, master, noiseBuf, droneG, level = 1, asleep = false;
   function init() {
-    if (ac) { ac.resume(); return; }
+    if (ac) { if (!asleep) ac.resume(); return; }
     ac = new (window.AudioContext || window.webkitAudioContext)();
-    master = ac.createGain(); master.gain.value = 0.8; const lim = ac.createDynamicsCompressor(); lim.threshold.value = -10; lim.ratio.value = 14; lim.attack.value = 0.002; lim.release.value = 0.18; master.connect(lim); lim.connect(ac.destination); panner = ac.createStereoPanner ? ac.createStereoPanner() : ac.createGain(); panner.connect(master); out = master;
+    master = ac.createGain(); master.gain.value = 0.8 * level; const lim = ac.createDynamicsCompressor(); lim.threshold.value = -10; lim.ratio.value = 14; lim.attack.value = 0.002; lim.release.value = 0.18; master.connect(lim); lim.connect(ac.destination); panner = ac.createStereoPanner ? ac.createStereoPanner() : ac.createGain(); panner.connect(master); out = master;
     noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
     const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     // drone: two detuned low saws + a hollow wind
@@ -26,6 +26,10 @@
   }
   const A = {
     init,
+    volume(v) { level = v; if (ac) master.gain.setTargetAtTime(0.8 * v, ac.currentTime, 0.03); },
+    sleep(on) { asleep = on; if (ac) (on ? ac.suspend() : ac.resume()).catch(() => {}); },
+    // metal being torn, falling in pitch. the start of a chase. not a voice.
+    screech(vol = 0.7) { if (!ac) return; const t = ac.currentTime; for (const [f, q, d] of [[3400, 22, 0], [2300, 26, 0.05], [4700, 18, 0.11]]) { const n = noise(1.5, 'bandpass', f, q, vol * 3, t + d); n.frequency.setValueAtTime(f, t + d); n.frequency.linearRampToValueAtTime(f * 1.25, t + d + 0.25); n.frequency.exponentialRampToValueAtTime(f * 0.4, t + d + 1.4); } noise(1.2, 'bandpass', 800, 5, vol, t); },
     get on() { return !!ac; },
     beat(vol) { if (!ac) return; const t = ac.currentTime;
       for (const [dt, v] of [[0, 1], [0.16, 0.7]]) {
@@ -84,4 +88,7 @@
       if (droneG) { droneG.gain.setValueAtTime(0, t); droneG.gain.setTargetAtTime(1, t + 2, 1.5); } },
   };
   window.SFX = A;
+  // phones cut the sound after a call or an app switch. bring it back on return or on the next touch.
+  const back = () => { if (ac && !asleep && !document.hidden && ac.state !== 'running') ac.resume().catch(() => {}); };
+  document.addEventListener('visibilitychange', back); addEventListener('pageshow', back); for (const e of ['pointerup', 'touchend', 'keydown']) addEventListener(e, back, true);
 })();
